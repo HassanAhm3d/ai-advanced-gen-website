@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { sendLeadNotification, sendAutoReply } from '@/lib/email';
 import { appendToSheet } from '@/lib/sheets';

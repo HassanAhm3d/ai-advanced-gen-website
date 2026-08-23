@@ -1,5 +1,12 @@
 # AI Advanced Gen — Agency Website
 
+> **DISPLAY ONLY — NOT AVAILABLE TO COPY.** This repository is published
+> so the work can be seen, not used. All code, design, and content are
+> the property of AI Advanced Gen. Copying, reuse, or redistribution of
+> any part of it — commercial or not — is prohibited without written
+> permission. See [LICENSE](LICENSE).
+
+
 Production marketing site for **AI Advanced Gen**, an AI automation
 agency building websites, AI agents, and workflow automation for small
 businesses. Designed and built in-house.

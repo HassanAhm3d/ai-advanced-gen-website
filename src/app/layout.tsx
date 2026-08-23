@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 import type { Metadata } from 'next';
 import './globals.css';
 import { Geist, Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
