@@ -6,6 +6,8 @@
 > any part of it — commercial or not — is prohibited without written
 > permission. See [LICENSE](LICENSE).
 
+## &#127760; Live site: **[aiadvancedgen.com](https://aiadvancedgen.com/)**
+
 
 Production marketing site for **AI Advanced Gen**, an AI automation
 agency building websites, AI agents, and workflow automation for small
@@ -51,7 +53,9 @@ for 60fps.
 - **Security headers** via middleware (frame denial, content-type
   sniffing protection, referrer and permissions policies).
 
-## Running locally
+## Running the code locally (for reviewers)
+
+The real thing is live at [aiadvancedgen.com](https://aiadvancedgen.com/) — this is only for exploring the codebase.
 
 ```bash
 npm install
