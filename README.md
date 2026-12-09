@@ -167,7 +167,7 @@ The contact form needs its own private keys for email, the CRM and the
 bot check, which aren't included here. Without them, dev mode logs what it would have sent instead
 of sending it.
 
-See also our [operations console demo](https://github.com/HassanAhm3d/ops-console-demo).
+Leads from this form land in our [agency CRM](https://github.com/HassanAhm3d/agency-crm).
 
 ## License
 
