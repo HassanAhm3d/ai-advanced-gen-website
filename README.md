@@ -150,8 +150,6 @@ The form is the one public way into our systems, so it's locked down:
 - **Headers on every response:** a strict Content-Security-Policy,
   HSTS, `X-Frame-Options: DENY`, `nosniff`, a referrer policy, and a
   permissions policy that turns off camera, microphone and location.
-- **No secrets in the repo:** every key and password lives in Vercel's
-  environment settings, and `.gitignore` blocks all env files.
 - **Privacy:** no cookies, cookieless analytics, and a published
   privacy policy covering PIPEDA, CASL, Quebec and US visitors.
 
@@ -165,9 +163,8 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-The contact form needs its own keys for email, the CRM and the bot
-check. Those live in Vercel's environment settings and are never
-committed. Without them, dev mode logs what it would have sent instead
+The contact form needs its own private keys for email, the CRM and the
+bot check, which aren't included here. Without them, dev mode logs what it would have sent instead
 of sending it.
 
 See also our [operations console demo](https://github.com/HassanAhm3d/ops-console-demo).
