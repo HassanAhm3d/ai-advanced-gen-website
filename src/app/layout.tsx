@@ -5,19 +5,36 @@
  */
 import type { Metadata } from 'next';
 import './globals.css';
-import { Geist, Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import { Manrope, Inter, JetBrains_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 import SmoothScroll from '@/components/SmoothScroll';
+import { Analytics } from '@vercel/analytics/next';
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: '700', variable: '--font-space-grotesk' });
-const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter' });
-const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-jetbrains-mono' });
+const manrope = Manrope({ subsets: ['latin'], weight: '700', variable: '--font-manrope' });
+const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-inter' });
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'], variable: '--font-jetbrains-mono' });
+
+const TITLE = 'AI Advanced Gen — AI Systems for Modern Business';
+const DESCRIPTION =
+  'AI Advanced Gen builds custom AI systems for ambitious businesses worldwide — intelligent websites to autonomous agent pipelines. We work with any business, anywhere.';
 
 export const metadata: Metadata = {
-  title: 'AI Advanced Gen — AI Systems for Modern Business',
-  description:
-    'AI Advanced Gen builds custom AI systems for ambitious businesses worldwide — intelligent websites to autonomous agent pipelines. We work with any business, anywhere.',
+  metadataBase: new URL('https://aiadvancedgen.com'),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: 'AI Advanced Gen',
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: 'en_CA',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
@@ -28,9 +45,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("font-sans", geist.variable, spaceGrotesk.variable, inter.variable, jetbrainsMono.variable)}
+      className={cn(manrope.variable, inter.variable, jetbrainsMono.variable)}
     >
-      <body><SmoothScroll>{children}</SmoothScroll></body>
+      <body>
+        <SmoothScroll>{children}</SmoothScroll>
+        <Analytics />
+      </body>
     </html>
   );
 }

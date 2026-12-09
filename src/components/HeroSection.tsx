@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 'use client';
 
 import React, { useEffect, useRef } from 'react';
@@ -5,7 +10,11 @@ import { motion } from 'framer-motion';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const EASE = [0.22, 1, 0.36, 1] as const;
-const N    = 8000;
+// Phones can't sustain the desktop particle count: every frame rewrites the
+// whole position buffer on the CPU, which made scrolling visibly choppy on
+// mobile. Fewer, slightly larger points there keep the same visual density.
+const DESKTOP_N = 8000;
+const MOBILE_N  = 3000;
 
 // ─── Math ─────────────────────────────────────────────────────────────────────
 const lerp   = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -37,11 +46,16 @@ export default function HeroSection() {
 
       const mount = mountRef.current!;
 
+      const isMobile = window.innerWidth < 768;
+      const N = isMobile ? MOBILE_N : DESKTOP_N;
+
       // ── Renderer ────────────────────────────────────────────────────
       const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      // Phone screens pack 3x pixels; rendering at full density triples the
+      // fill cost for no visible gain on a moving particle field.
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setClearColor(0x080707, 1);
+      renderer.setClearColor(0xFAF9F6, 1);
       mount.appendChild(renderer.domElement);
 
       // ── Scene + Camera ───────────────────────────────────────────────
@@ -69,11 +83,12 @@ export default function HeroSection() {
         posGalaxy[i*3+1] = (Math.random() - 0.5) * 22 * (1 - frac * 0.65);
         posGalaxy[i*3+2] = Math.sin(theta) * r + (Math.random() - 0.5) * jit;
 
-        // Color gradient: hot white-orange core to brand orange to deep red rim
+        // Color gradient: rich gold core to deep bronze rim — ink-on-paper
+        // (normal blending on the light ground; additive would wash out)
         const t = r / 195;
-        colors[i*3]   = lerp(1.0,  0.52, t);
-        colors[i*3+1] = lerp(0.80, 0.07, t);
-        colors[i*3+2] = lerp(0.45, 0.04, t);
+        colors[i*3]   = lerp(0.85, 0.28, t);
+        colors[i*3+1] = lerp(0.68, 0.20, t);
+        colors[i*3+2] = lerp(0.25, 0.08, t);
       }
 
       // ─── State B: Fibonacci Sphere ──────────────────────────────────
@@ -108,14 +123,15 @@ export default function HeroSection() {
       geo.setAttribute('position', new THREE.BufferAttribute(posCurrent, 3));
       geo.setAttribute('color',    new THREE.BufferAttribute(colors, 3));
 
+      const baseSize = isMobile ? 3.0 : 2.2;
       const mat = new THREE.PointsMaterial({
-        size:            2.2,
+        size:            baseSize,
         sizeAttenuation: true,
         vertexColors:    true,
         transparent:     true,
         opacity:         0.88,
         depthWrite:      false,
-        blending:        THREE.AdditiveBlending,
+        blending:        THREE.NormalBlending,
       });
 
       const points = new THREE.Points(geo, mat);
@@ -179,6 +195,7 @@ export default function HeroSection() {
       // ── Render loop ──────────────────────────────────────────────────
       let time  = 0;
       let rafId = 0;
+      let inView = true;
 
       // Camera anchor states — matched at phase boundaries for seamless transitions
       const CAM = {
@@ -188,6 +205,11 @@ export default function HeroSection() {
       };
 
       function animate() {
+        // Pause all per-frame work while the hero is off-screen or the tab is
+        // hidden — the animation is purely progress-driven (progRef), so
+        // resuming recomputes the exact frame with no visible difference.
+        if (!inView || document.hidden) { rafId = 0; return; }
+
         time += 0.016;
         const p = progRef.current;
 
@@ -258,17 +280,32 @@ export default function HeroSection() {
 
         // Particle size swells mid fly-through, softens in landscape
         const flyBulge = Math.sin(pFly * Math.PI);
-        mat.size    = lerp(2.2, 6.5, flyBulge * 0.62) * lerp(1.0, 0.72, pLand);
+        mat.size    = lerp(baseSize, 6.5, flyBulge * 0.62) * lerp(1.0, 0.72, pLand);
         mat.opacity = lerp(0.88, 0.70, pLand) - flyBulge * 0.12;
 
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(animate);
       }
 
+      const resume = () => {
+        if (inView && !document.hidden && rafId === 0) {
+          rafId = requestAnimationFrame(animate);
+        }
+      };
+      const io = new IntersectionObserver(
+        ([entry]) => { inView = entry.isIntersecting; resume(); },
+        { rootMargin: '100px' }
+      );
+      if (wrapperRef.current) io.observe(wrapperRef.current);
+      const onVisibility = () => resume();
+      document.addEventListener('visibilitychange', onVisibility);
+
       animate();
 
       teardown = () => {
         cancelAnimationFrame(rafId);
+        io.disconnect();
+        document.removeEventListener('visibilitychange', onVisibility);
         window.removeEventListener('resize', onResize);
         (tlInstance as any)?.scrollTrigger?.kill();
         tlInstance?.kill();
@@ -287,14 +324,14 @@ export default function HeroSection() {
   const words = ['AI', 'Systems', 'That', 'Run', 'Your', 'Business.'];
 
   // ── Desktop hero — full Three.js + GSAP cinematic experience ────────────────
-  // Outer wrapper reserves the full scroll-through height (100vh view + 380vh
-  // scrub distance = 480vh) synchronously in static CSS from first paint —
+  // Outer wrapper reserves the full scroll-through height (100vh view + 240vh
+  // scrub distance = 340vh) synchronously in static CSS from first paint —
   // this is what used to be inserted late/dynamically by GSAP's pin spacer.
   // The inner <section> is `position: sticky` so it visually pins exactly as
   // before, with identical layout/behavior, just without the load-timing race.
   return (
-    <div ref={wrapperRef} style={{ position: 'relative', height: '480vh' }}>
-    <section style={{ position: 'sticky', top: 0, height: '100vh', overflow: 'hidden', background: '#080707' }}>
+    <div ref={wrapperRef} style={{ position: 'relative', height: '340vh' }}>
+    <section style={{ position: 'sticky', top: 0, height: '100vh', overflow: 'hidden', background: '#FAF9F6' }}>
 
       {/* Three.js canvas mounts here */}
       <div ref={mountRef} style={{ position: 'absolute', inset: 0 }} />
@@ -304,7 +341,7 @@ export default function HeroSection() {
         aria-hidden="true"
         style={{
           position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1,
-          background: 'radial-gradient(ellipse at 65% 50%, transparent 30%, rgba(8,7,7,0.52) 100%)',
+          background: 'radial-gradient(ellipse at 65% 50%, transparent 30%, rgba(250,249,246,0.62) 100%)',
         }}
       />
 
@@ -342,9 +379,9 @@ export default function HeroSection() {
                 fontFamily: 'var(--font-head)',
                 fontSize: 'clamp(48px, 7vw, 100px)',
                 fontWeight: 700, lineHeight: 1.02,
-                letterSpacing: '-3px', marginBottom: 28,
+                letterSpacing: '-2px', marginBottom: 28,
                 perspective: '1100px',
-                background: 'linear-gradient(110deg, #fff 0%, #fff 38%, #ff6b45 50%, #e8472c 58%, #fff 70%, #fff 100%)',
+                background: 'linear-gradient(110deg, #182742 0%, #182742 38%, #D4AF37 50%, #B8973F 58%, #182742 70%, #182742 100%)',
                 backgroundSize: '250% 250%',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
@@ -368,7 +405,7 @@ export default function HeroSection() {
             </motion.h1>
 
             <motion.p
-              style={{ fontSize: 'clamp(15px, 1.4vw, 17px)', color: 'rgba(244,241,235,0.72)', lineHeight: 1.75, maxWidth: 520, marginBottom: 40 }}
+              style={{ fontSize: 'clamp(15px, 1.4vw, 17px)', color: 'var(--text-2)', lineHeight: 1.75, maxWidth: 520, marginBottom: 40 }}
               variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } } }}
             >
               From intelligent websites to autonomous agent pipelines — AI Advanced Gen
@@ -382,7 +419,7 @@ export default function HeroSection() {
               <motion.a
                 href="#contact"
                 className="btn-accent"
-                whileHover={{ y: -2, boxShadow: '0 12px 32px rgba(232,71,44,0.4)' }}
+                whileHover={{ y: -2, boxShadow: '0 12px 32px rgba(184,151,63,0.35)' }}
                 transition={{ type: 'spring', stiffness: 380, damping: 26 }}
               >
                 Start a Project →
@@ -390,7 +427,7 @@ export default function HeroSection() {
               <motion.a
                 href="#services"
                 className="btn-ghost"
-                whileHover={{ background: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.26)' }}
+                whileHover={{ background: 'rgba(24,39,66,0.05)', borderColor: 'rgba(24,39,66,0.30)' }}
                 transition={{ duration: 0.18 }}
               >
                 See Our Services ↓
@@ -411,10 +448,10 @@ export default function HeroSection() {
             ref={ref}
             style={{ position: 'absolute', textAlign: 'center', maxWidth: 700, padding: '0 28px', opacity: 0 }}
           >
-            <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '2px', textTransform: 'uppercase', color: '#E8472C', marginBottom: 20 }}>
+            <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '2px', textTransform: 'uppercase', color: '#8A6D28', marginBottom: 20 }}>
               {tag}
             </p>
-            <h2 style={{ fontFamily: 'var(--font-head)', fontSize: 'clamp(28px, 4.5vw, 58px)', fontWeight: 700, color: '#fff', lineHeight: 1.08, letterSpacing: '-1.5px', whiteSpace: 'pre-line' }}>
+            <h2 style={{ fontFamily: 'var(--font-head)', fontSize: 'clamp(28px, 4.5vw, 58px)', fontWeight: 700, color: '#182742', lineHeight: 1.08, letterSpacing: '-1px', whiteSpace: 'pre-line' }}>
               {head}
             </h2>
           </div>

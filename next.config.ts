@@ -10,8 +10,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   // output: "export",  // re-enable for static deployment; disabled for local prod testing
-  // Dev-tunnel hostnames (ngrok etc.) go here locally when needed — never commit them.
-  allowedDevOrigins: [],
+  // Dev-tunnel hostname comes from DEV_TUNNEL_HOST at runtime, so no
+  // tunnel URL is ever hardcoded or committed.
+  allowedDevOrigins: process.env.DEV_TUNNEL_HOST
+    ? [process.env.DEV_TUNNEL_HOST]
+    : [],
   async headers() {
     return [
       {

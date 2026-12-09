@@ -1,6 +1,12 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 'use client';
-import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { useState, useEffect, useRef, memo } from 'react';
+import { motion, AnimatePresence, useScroll } from 'framer-motion';
+import { useScrollWrite, mapRange } from '@/lib/use-scroll-write';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -28,7 +34,7 @@ const PIPE_STAGES = [
   {
     label: 'MEETING',
     count: 4,
-    color: '#E8472C',
+    color: '#D4AF37',
     cards: [
       { name: 'Marcus T.', co: 'Finance', score: 88, hot: true },
       { name: 'Rita K.', co: 'Health', score: 82, hot: false },
@@ -55,7 +61,7 @@ const FEATURES = [
 
 const NAV_ITEMS = ['OVERVIEW', 'LEADS', 'PIPELINE', 'AUTOMATIONS', 'REPORTS'];
 
-function CrmBar({ label }: { label: string }) {
+const CrmBar = memo(function CrmBar({ label }: { label: string }) {
   return (
     <div className="crm-bar">
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -74,9 +80,9 @@ function CrmBar({ label }: { label: string }) {
       </div>
     </div>
   );
-}
+});
 
-function CrmSidebar({ activeIndex }: { activeIndex: number }) {
+const CrmSidebar = memo(function CrmSidebar({ activeIndex }: { activeIndex: number }) {
   return (
     <div className="crm-sidebar">
       <div className="crm-sidebar-logo">AI Advanced Gen</div>
@@ -85,12 +91,45 @@ function CrmSidebar({ activeIndex }: { activeIndex: number }) {
       ))}
     </div>
   );
-}
+});
+
+const FN_ROW = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+const ROW2 = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k2'];
+const ROW3 = ['k2', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k2'];
+const ROW4 = ['k2', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k3'];
+const ROW5 = ['k3', 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k3'];
+const ROW6 = [1, 1, 1, 'k3', 'k5', 1, 1, 1, 1, 1];
+
+const LaptopChassis = memo(function LaptopChassis() {
+  return (
+    <div>
+      <div className="lp-base">
+        <div className="lp-touchbar" />
+        <div className="lp-kbd-row">
+          {FN_ROW.map((_, ki) => <div key={ki} className="lp-key lp-key-fn" />)}
+        </div>
+        {[ROW2, ROW3, ROW4, ROW5, ROW6].map((row, ri) => (
+          <div key={ri} className="lp-kbd-row">
+            {row.map((k, ki) => (
+              <div
+                key={ki}
+                className={`lp-key${k === 'k2' ? ' k2' : k === 'k3' ? ' k3' : k === 'k5' ? ' k5' : ''}`}
+              />
+            ))}
+          </div>
+        ))}
+        <div className="lp-trackpad" />
+      </div>
+      <div className="lp-base-edge" />
+    </div>
+  );
+});
 
 export default function LaptopSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const crmTriggered = useRef(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [inView, setInView] = useState(false);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -99,21 +138,47 @@ export default function LaptopSection() {
     return () => window.removeEventListener('resize', check);
   }, []);
 
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setInView(true); return; }
+    const obs = new IntersectionObserver(
+      (entries) => setInView(entries.some((e) => e.isIntersecting)),
+      { rootMargin: '25%' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end end'],
   });
 
-  // Desktop values preserved exactly; mobile keeps the animation but at safe viewport scales
-  const laptopScale     = useTransform(scrollYProgress, [0.02, 0.44], isMobile ? [1.2, 0.82]  : [2.2, 1]);
-  const assemblyRotateY = useTransform(scrollYProgress, [0.04, 0.44], isMobile ? [-6, 0]      : [-14, 0]);
-  const assemblyRotateX = useTransform(scrollYProgress, [0.04, 0.44], isMobile ? [3, 0]       : [6, 0]);
-  const lidRotate       = useTransform(scrollYProgress, [0.07, 0.35], isMobile ? [55, 1]      : [78, 1]);
-  const hdrOpacity      = useTransform(scrollYProgress, [0, 0.07, 0.22], [1, 1, 0]);
-  const hdrY            = useTransform(scrollYProgress, [0.07, 0.22], [0, -24]);
-  const ltpOpacity      = useTransform(scrollYProgress, [0, 0.06],    [0, 1]);
-  const labelOpacity    = useTransform(scrollYProgress, [0.40, 0.44], [0, 1]);
-  const labelY          = useTransform(scrollYProgress, [0.40, 0.44], [18, 0]);
+  // Desktop values preserved exactly; mobile keeps the animation but at safe
+  // viewport scales. All scroll-driven styles are written directly to the DOM
+  // via useScrollWrite (see src/lib/use-scroll-write.ts for why).
+  const hdrRef = useScrollWrite<HTMLDivElement>(scrollYProgress, (el, v) => {
+    el.style.opacity = String(mapRange(v, [0, 0.07, 0.22], [1, 1, 0]));
+    el.style.transform = `translateY(${mapRange(v, [0.07, 0.22], [0, -24])}px)`;
+  });
+  const labelRef = useScrollWrite<HTMLDivElement>(scrollYProgress, (el, v) => {
+    el.style.opacity = String(mapRange(v, [0.40, 0.44], [0, 1]));
+    el.style.transform = `translateY(${mapRange(v, [0.40, 0.44], [18, 0])}px)`;
+  });
+  const sceneRef = useScrollWrite<HTMLDivElement>(scrollYProgress, (el, v) => {
+    el.style.opacity = String(mapRange(v, [0, 0.06], [0, 1]));
+  });
+  const scaleRef = useScrollWrite<HTMLDivElement>(scrollYProgress, (el, v) => {
+    el.style.transform = `scale(${mapRange(v, [0.02, 0.44], isMobile ? [1.2, 0.82] : [2.2, 1])})`;
+  });
+  const rotRef = useScrollWrite<HTMLDivElement>(scrollYProgress, (el, v) => {
+    const rx = mapRange(v, [0.04, 0.44], isMobile ? [3, 0] : [6, 0]);
+    const ry = mapRange(v, [0.04, 0.44], isMobile ? [-6, 0] : [-14, 0]);
+    el.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+  const lidRef = useScrollWrite<HTMLDivElement>(scrollYProgress, (el, v) => {
+    el.style.transform = `rotateX(${mapRange(v, [0.07, 0.35], isMobile ? [55, 1] : [78, 1])}deg)`;
+  });
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [leadName, setLeadName] = useState('');
@@ -271,36 +336,30 @@ export default function LaptopSection() {
 
   useEffect(() => {
     slideCleanup.current();
+    if (!inView) { slideCleanup.current = () => {}; return; }
     if (activeSlide === 0) slideCleanup.current = runSlide0();
     else if (activeSlide === 1) slideCleanup.current = runSlide1();
     else if (activeSlide === 2) slideCleanup.current = runSlide2();
     else if (activeSlide === 3) slideCleanup.current = runSlide3();
     else slideCleanup.current = () => {};
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSlide]);
-
-  const FN_ROW = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
-  const ROW2 = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k2'];
-  const ROW3 = ['k2', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k2'];
-  const ROW4 = ['k2', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k3'];
-  const ROW5 = ['k3', 1, 1, 1, 1, 1, 1, 1, 1, 1, 'k3'];
-  const ROW6 = [1, 1, 1, 'k3', 'k5', 1, 1, 1, 1, 1];
+  }, [activeSlide, inView]);
 
   return (
-    <section ref={sectionRef} className="laptop-section" id="demo" style={{ height: '220vh' }}>
+    <section ref={sectionRef} className="laptop-section" id="demo" style={{ height: '180vh' }}>
       <div className="laptop-sticky-wrap">
 
-        <motion.div className="laptop-hdr" style={{ opacity: hdrOpacity, y: hdrY }}>
+        <div ref={hdrRef} className="laptop-hdr" style={{ opacity: 1, transform: 'translateY(0px)' }}>
           <p className="section-tag">03 / Live Demo</p>
           <h2 className="section-headline">Watch the AI Work.</h2>
           <p style={{ fontSize: 15, color: 'var(--text-2)', maxWidth: 420, margin: '0 auto', lineHeight: 1.7 }}>
             Scroll to see every AI tool we build, in action.
           </p>
-        </motion.div>
+        </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative', width: '100%', minHeight: 0 }}>
 
-          <motion.div className="lp-feature-label-wrap" style={{ opacity: labelOpacity, y: labelY }}>
+          <div ref={labelRef} className="lp-feature-label-wrap" style={{ opacity: 0, transform: 'translateY(18px)' }}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeSlide}
@@ -314,15 +373,15 @@ export default function LaptopSection() {
                 <p className="lp-feature-sub">{FEATURES[activeSlide].sub}</p>
               </motion.div>
             </AnimatePresence>
-          </motion.div>
+          </div>
 
-          <motion.div className="laptop-scene-wrap" style={{ opacity: ltpOpacity }}>
-          <motion.div style={{ scale: laptopScale, transformOrigin: '50% 36%' }}>
+          <div ref={sceneRef} className="laptop-scene-wrap" style={{ opacity: 0 }}>
+          <div ref={scaleRef} style={{ transform: 'scale(2.2)', transformOrigin: '50% 36%' }}>
             <div style={{ perspective: '1600px', perspectiveOrigin: '50% 38%' }}>
-              <motion.div style={{ rotateY: assemblyRotateY, rotateX: assemblyRotateX, transformStyle: 'preserve-3d' }}>
+              <div ref={rotRef} style={{ transform: 'rotateX(6deg) rotateY(-14deg)', transformStyle: 'preserve-3d' }}>
                 <div className="laptop-assembly">
 
-                  <motion.div className="lp-lid" style={{ rotateX: lidRotate, transformOrigin: 'bottom center' }}>
+                  <div ref={lidRef} className="lp-lid" style={{ transform: 'rotateX(78deg)', transformOrigin: 'bottom center' }}>
                     <div className="lp-camera" />
                     <div className="lp-lid-shell">
                       <div className="lp-lid-sheen" />
@@ -507,36 +566,17 @@ export default function LaptopSection() {
                         </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
 
                   <div className="lp-hinge" />
 
-                  <div>
-                    <div className="lp-base">
-                      <div className="lp-touchbar" />
-                      <div className="lp-kbd-row">
-                        {FN_ROW.map((_, ki) => <div key={ki} className="lp-key lp-key-fn" />)}
-                      </div>
-                      {[ROW2, ROW3, ROW4, ROW5, ROW6].map((row, ri) => (
-                        <div key={ri} className="lp-kbd-row">
-                          {row.map((k, ki) => (
-                            <div
-                              key={ki}
-                              className={`lp-key${k === 'k2' ? ' k2' : k === 'k3' ? ' k3' : k === 'k5' ? ' k5' : ''}`}
-                            />
-                          ))}
-                        </div>
-                      ))}
-                      <div className="lp-trackpad" />
-                    </div>
-                    <div className="lp-base-edge" />
-                  </div>
+                  <LaptopChassis />
 
                 </div>
-              </motion.div>
+              </div>
             </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
         </div>{/* end laptop content area */}
 

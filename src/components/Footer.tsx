@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 ﻿'use client';
 import { motion } from 'framer-motion';
 
@@ -23,6 +28,10 @@ export default function Footer() {
               <img
                 src="/logo.jpg"
                 alt="AI Advanced Gen"
+                width={34}
+                height={34}
+                loading="lazy"
+                decoding="async"
                 style={{ height: 'clamp(26px, 4vw, 34px)', width: 'clamp(26px, 4vw, 34px)', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
               />
               <span>
@@ -62,7 +71,7 @@ export default function Footer() {
                     hidden: { opacity: 0, y: 12 },
                     visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
                   }}
-                  whileHover={{ y: -2, color: 'var(--accent)' }}
+                  whileHover={{ y: -2, color: 'var(--accent-text)' }}
                   transition={{ duration: 0.18 }}
                 >
                   {s.icon}
@@ -82,6 +91,8 @@ export default function Footer() {
             © 2026 AI Advanced Gen.
             <br />
             All rights reserved.
+            <br />
+            <a href="/privacy" className="footer-legal-link">Privacy Policy</a>
           </motion.div>
         </div>
       </div>

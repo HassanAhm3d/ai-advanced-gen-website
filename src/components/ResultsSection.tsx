@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 'use client';
 import { motion } from 'framer-motion';
 import TiltCard from './ui/TiltCard';
@@ -33,7 +38,7 @@ export default function ResultsSection() {
 
   return (
     <section className="results-section section-pad" id="results" style={{ position: 'relative', overflow: 'hidden', isolation: 'isolate' }}>
-      <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: '-160px', transform: 'translateY(-50%)', width: '580px', height: '480px', borderRadius: '50%', background: 'radial-gradient(ellipse at 30% 50%, rgba(120,40,200,0.20) 0%, rgba(120,40,200,0.07) 45%, transparent 68%)', filter: 'blur(150px)', pointerEvents: 'none', zIndex: -1 }} />
+      <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: '-160px', transform: 'translateY(-50%)', width: '580px', height: '480px', borderRadius: '50%', background: 'radial-gradient(ellipse at 30% 50%, rgba(184,151,63,0.16) 0%, rgba(184,151,63,0.06) 45%, transparent 68%)', filter: 'blur(150px)', pointerEvents: 'none', zIndex: -1 }} />
       <div className="container">
         <div className="results-header">
           <motion.p

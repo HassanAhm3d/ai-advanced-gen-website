@@ -1,4 +1,9 @@
-import { google } from 'googleapis';
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
+import 'server-only';
 
 interface LeadData {
   name: string;
@@ -17,7 +22,20 @@ export async function appendToSheet(data: LeadData) {
     return;
   }
 
-  const credentials = JSON.parse(json);
+  // Lazy-load googleapis (large package) so it doesn't inflate the
+  // /api/contact serverless cold start when Sheets isn't in the hot path.
+  const { google } = await import('googleapis');
+
+  // Env loaders (dotenv locally) may collapse the private key's "\n"
+  // escapes into real newlines, which breaks JSON string literals. The
+  // only newlines ever present live inside the key, so re-escaping them
+  // is a precise repair; clean values (e.g. Vercel) parse first try.
+  let credentials;
+  try {
+    credentials = JSON.parse(json);
+  } catch {
+    credentials = JSON.parse(json.replace(/\r?\n/g, '\\n'));
+  }
 
   const auth = new google.auth.GoogleAuth({
     credentials,

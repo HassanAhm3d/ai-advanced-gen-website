@@ -1,9 +1,27 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 ﻿'use client';
 import { useState, useEffect, useRef } from 'react';
+import Script from 'next/script';
 import { motion, AnimatePresence } from 'framer-motion';
 import MagneticButton from './ui/MagneticButton';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+      reset: (widgetId: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
 
 interface CustomSelectProps {
   label: string;
@@ -74,11 +92,43 @@ export default function ContactSection() {
   const [budget,    setBudget]    = useState('');
   const [name,      setName]      = useState('');
   const [email,     setEmail]     = useState('');
+  const [botToken,  setBotToken]  = useState('');
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const botBoxRef  = useRef<HTMLDivElement>(null);
+  const widgetId   = useRef<string | null>(null);
+
+  function renderBotCheck() {
+    if (!TURNSTILE_SITE_KEY || !window.turnstile || !botBoxRef.current || widgetId.current) return;
+    widgetId.current = window.turnstile.render(botBoxRef.current, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: 'light',
+      size: 'flexible',
+      callback: (token: string) => setBotToken(token),
+      'expired-callback': () => setBotToken(''),
+      'error-callback': () => setBotToken(''),
+    });
+  }
+
+  // Tokens are single-use, so any failed send needs a fresh check.
+  function resetBotCheck() {
+    setBotToken('');
+    if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
+      widgetId.current = null;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!bizType || loading) return;
+    if (TURNSTILE_SITE_KEY && !botToken) {
+      setError('One moment — we’re confirming you’re not a bot. Try again in a few seconds.');
+      return;
+    }
 
     setLoading(true);
     setError('');
@@ -93,6 +143,7 @@ export default function ContactSection() {
           bizType,
           budget,
           message: messageRef.current?.value ?? '',
+          turnstileToken: botToken,
         }),
       });
 
@@ -105,6 +156,7 @@ export default function ContactSection() {
       setSubmitted(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      resetBotCheck();
     } finally {
       setLoading(false);
     }
@@ -112,7 +164,14 @@ export default function ContactSection() {
 
   return (
     <section className="contact-section section-pad" id="contact" style={{ position: 'relative', overflow: 'hidden', isolation: 'isolate' }}>
-      <div aria-hidden="true" style={{ position: 'absolute', bottom: '-100px', left: '50%', transform: 'translateX(-50%)', width: '640px', height: '400px', borderRadius: '50%', background: 'radial-gradient(ellipse at 50% 70%, rgba(232,71,44,0.18) 0%, rgba(232,71,44,0.06) 50%, transparent 72%)', filter: 'blur(130px)', pointerEvents: 'none', zIndex: -1 }} />
+      {TURNSTILE_SITE_KEY && (
+        <Script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          strategy="afterInteractive"
+          onReady={renderBotCheck}
+        />
+      )}
+      <div aria-hidden="true" style={{ position: 'absolute', bottom: '-100px', left: '50%', transform: 'translateX(-50%)', width: '640px', height: '400px', borderRadius: '50%', background: 'radial-gradient(ellipse at 50% 70%, rgba(184,151,63,0.14) 0%, rgba(184,151,63,0.05) 50%, transparent 72%)', filter: 'blur(130px)', pointerEvents: 'none', zIndex: -1 }} />
       <div className="container">
         <div className="contact-grid">
 
@@ -149,9 +208,9 @@ export default function ContactSection() {
               <a
                 href="mailto:aiadvancedgen@gmail.com"
                 style={{
-                  color: 'var(--accent)',
+                  color: 'var(--accent-text)',
                   textDecoration: 'none',
-                  borderBottom: '1px solid rgba(232,71,44,0.4)',
+                  borderBottom: '1px solid rgba(184,151,63,0.5)',
                 }}
               >
                 email us directly to book a 30-min call →
@@ -267,8 +326,10 @@ export default function ContactSection() {
                     <label>What do you need AI to do?</label>
                   </div>
 
+                  {TURNSTILE_SITE_KEY && <div ref={botBoxRef} style={{ marginBottom: 14, minHeight: 65 }} />}
+
                   {error && (
-                    <p style={{ color: '#c0392b', fontSize: 13, marginBottom: 12, fontFamily: 'var(--font-mono)' }}>
+                    <p style={{ color: '#B03427', fontSize: 13, marginBottom: 12, fontFamily: 'var(--font-mono)' }}>
                       {error}
                     </p>
                   )}
@@ -280,6 +341,10 @@ export default function ContactSection() {
                   >
                     {loading ? 'Sending...' : 'Start the Conversation →'}
                   </button>
+                  <p className="form-consent">
+                    We&rsquo;ll only use your details to reply to your inquiry. See our{' '}
+                    <a href="/privacy">Privacy Policy</a>.
+                  </p>
                 </motion.form>
               )}
             </AnimatePresence>

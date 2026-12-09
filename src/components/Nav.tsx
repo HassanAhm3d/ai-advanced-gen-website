@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 'use client';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -30,8 +35,8 @@ export default function Nav() {
   ];
 
   const navStyle = {
-    backgroundColor: scrolled ? 'rgba(6,6,6,0.92)' : 'rgba(6,6,6,0)',
-    borderBottom: scrolled ? '1px solid rgba(255,255,255,0.07)' : '1px solid transparent',
+    backgroundColor: scrolled ? 'rgba(250,249,246,0.92)' : 'rgba(250,249,246,0)',
+    borderBottom: scrolled ? '1px solid rgba(24,39,66,0.08)' : '1px solid transparent',
     backdropFilter: scrolled ? 'blur(16px)' : 'blur(0px)',
     WebkitBackdropFilter: scrolled ? 'blur(16px)' : 'blur(0px)',
     transition: 'background-color 0.3s, border-bottom 0.3s, backdrop-filter 0.3s',
@@ -46,6 +51,8 @@ export default function Nav() {
               <img
                 src="/logo.jpg"
                 alt="AI Advanced Gen"
+                width={38}
+                height={38}
                 style={{ height: 'clamp(28px, 5vw, 38px)', width: 'clamp(28px, 5vw, 38px)', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
               />
               <span>

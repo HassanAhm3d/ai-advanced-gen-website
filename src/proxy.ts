@@ -4,6 +4,7 @@
  * copying, reuse, or redistribution in any form.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { isOriginAllowed } from '@/lib/origin';
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Frame-Options': 'DENY',
@@ -13,58 +14,61 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    // 'unsafe-eval' is required only by the Next.js dev runtime (HMR/eval).
+    process.env.NODE_ENV === 'production'
+      ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+    // Cloudflare Turnstile renders its bot check in an iframe from this origin.
+    "frame-src https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data: blob:",
+    "media-src 'self'",
     "connect-src 'self'",
     "worker-src blob: 'self'",
     "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
   ].join('; '),
 };
 
-function getAllowedOrigins(): string[] {
-  // Extra dev origins (LAN IPs, tunnels) come from CONTACT_EXTRA_ORIGINS —
-  // comma-separated env var — never hardcoded/committed.
-  return [
-    process.env.NEXT_PUBLIC_SITE_URL,
-    'http://localhost:3000',
-    ...(process.env.CONTACT_EXTRA_ORIGINS?.split(',').map(s => s.trim()) ?? []),
-  ].filter((o): o is string => Boolean(o));
+function withSecurityHeaders(res: NextResponse): NextResponse {
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    res.headers.set(key, value);
+  }
+  return res;
 }
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApiRoute = pathname.startsWith('/api/');
-  const allowedOrigins = getAllowedOrigins();
   const origin = req.headers.get('origin') ?? '';
 
-  // Handle CORS preflight for API routes
+  // Handle CORS preflight for API routes (security headers included so
+  // preflight responses carry the same HSTS/CSP posture as everything else)
   if (isApiRoute && req.method === 'OPTIONS') {
-    if (!allowedOrigins.includes(origin)) {
-      return new NextResponse(null, { status: 403 });
+    if (!isOriginAllowed(origin)) {
+      return withSecurityHeaders(new NextResponse(null, { status: 403 }));
     }
-    return new NextResponse(null, {
-      status: 204,
-      headers: {
-        'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Access-Control-Max-Age': '86400',
-      },
-    });
+    return withSecurityHeaders(
+      new NextResponse(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '86400',
+        },
+      })
+    );
   }
 
-  const res = NextResponse.next();
-
-  // Security headers on every response
-  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
-    res.headers.set(key, value);
-  }
+  const res = withSecurityHeaders(NextResponse.next());
 
   // CORS headers on API responses (same-origin requests have no Origin header — those are always allowed)
   if (isApiRoute && origin) {
-    if (allowedOrigins.includes(origin)) {
+    if (isOriginAllowed(origin)) {
       res.headers.set('Access-Control-Allow-Origin', origin);
       res.headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
       res.headers.set('Access-Control-Allow-Headers', 'Content-Type');
@@ -78,5 +82,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*[.](?:jpg|jpeg|png|gif|svg|ico|webp|avif|woff2?)$).*)'],
 };

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 AI Advanced Gen. All rights reserved.
+ * Published for display and portfolio review only — not licensed for
+ * copying, reuse, or redistribution in any form.
+ */
 'use client';
 import { motion } from 'framer-motion';
 import { ReactNode } from 'react';
@@ -40,7 +45,7 @@ export default function RevealText({
             <motion.span
               style={{ display: 'inline-block' }}
               variants={{
-                hidden: { y: '108%', opacity: 0 },
+                hidden: { y: '112%', opacity: 0 },
                 visible: { y: 0, opacity: 1, transition: { duration: 0.75, ease: EASE } },
               }}
             >

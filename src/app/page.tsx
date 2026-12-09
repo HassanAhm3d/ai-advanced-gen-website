@@ -24,7 +24,7 @@ export default function Home() {
       <GrainOverlay />
       <Spotlight />
       <Nav />
-      <main style={{ background: '#080707' }}>
+      <main style={{ background: 'var(--bg)' }}>
         <HeroSection />
         <ProblemSection />
         <LaptopSection />
